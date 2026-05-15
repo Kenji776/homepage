@@ -213,4 +213,64 @@ describe("widgets/ntfy/component", () => {
     expectBlockValue(container, "ntfy.title", "Disk Alert");
     expectBlockValue(container, "ntfy.message", "Disk usage at 90%");
   });
+
+  it("renders the full-message pill below the standard blocks when a message is present", () => {
+    useWidgetAPI.mockImplementation(() => ({
+      data: {
+        title: "Long",
+        message: "This message body is long enough that the truncated row pill cannot show it all",
+        priority: 3,
+        time: 1700000000,
+        tags: [],
+      },
+      error: undefined,
+    }));
+
+    const { container } = renderWithProviders(
+      <Component service={{ widget: { type: "ntfy", url: "https://ntfy.example.com", topic: "alerts" } }} />,
+      { settings: { hideErrors: false } },
+    );
+
+    const fullPill = container.querySelector(".ntfy-full-message");
+    expect(fullPill).not.toBeNull();
+    expect(fullPill.textContent).toBe(
+      "This message body is long enough that the truncated row pill cannot show it all",
+    );
+    // standard service-block count unchanged
+    expect(container.querySelectorAll(".service-block")).toHaveLength(4);
+  });
+
+  it("does not render the full-message pill when the message is empty", () => {
+    useWidgetAPI.mockImplementation(() => ({
+      data: { title: "x", message: null, priority: 3, time: 1700000000, tags: [] },
+      error: undefined,
+    }));
+
+    const { container } = renderWithProviders(
+      <Component service={{ widget: { type: "ntfy", url: "https://ntfy.example.com", topic: "alerts" } }} />,
+      { settings: { hideErrors: false } },
+    );
+
+    expect(container.querySelector(".ntfy-full-message")).toBeNull();
+  });
+
+  it("does not render the full-message pill when message is not in the fields config", () => {
+    useWidgetAPI.mockImplementation(() => ({
+      data: { title: "x", message: "hidden", priority: 3, time: 1700000000, tags: [] },
+      error: undefined,
+    }));
+
+    const service = {
+      widget: {
+        type: "ntfy",
+        url: "https://ntfy.example.com",
+        topic: "alerts",
+        fields: ["title", "priority", "lastReceived", "tags"],
+      },
+    };
+
+    const { container } = renderWithProviders(<Component service={service} />, { settings: { hideErrors: false } });
+
+    expect(container.querySelector(".ntfy-full-message")).toBeNull();
+  });
 });

@@ -20,6 +20,23 @@ function Truncated({ text }) {
   );
 }
 
+// Full-width pill that sits under the standard block row. Wraps text
+// freely and is not truncated. Class name is deliberately distinct
+// from .service-block so test selectors that count standard blocks
+// remain unaffected.
+function FullMessage({ text }) {
+  return (
+    <div className="bg-theme-200/50 dark:bg-theme-900/20 rounded-sm m-1 p-1 w-full text-center ntfy-full-message">
+      <div className="font-thin text-sm whitespace-normal break-words">{text}</div>
+    </div>
+  );
+}
+
+function userWantsMessageField(widget) {
+  if (!widget.fields || widget.fields.length === 0) return true;
+  return widget.fields.includes("message");
+}
+
 export default function Component({ service }) {
   const { t } = useTranslation();
   const { widget } = service;
@@ -48,16 +65,24 @@ export default function Component({ service }) {
     );
   }
 
+  const showFullMessage =
+    userWantsMessageField(widget) &&
+    typeof messagesData.message === "string" &&
+    messagesData.message.length > 0;
+
   return (
-    <Container service={service}>
-      <Block label="ntfy.title" value={<Truncated text={messagesData.title ?? t("ntfy.none")} />} />
-      <Block label="ntfy.message" value={<Truncated text={messagesData.message ?? t("ntfy.none")} />} />
-      <Block label="ntfy.priority" value={t(`ntfy.${priorityLabels[messagesData.priority] ?? "default"}`)} />
-      <Block
-        label="ntfy.lastReceived"
-        value={messagesData.time ? t("common.relativeDate", { value: messagesData.time * 1000 }) : t("ntfy.none")}
-      />
-      <Block label="ntfy.tags" value={messagesData.tags?.length > 0 ? messagesData.tags.join(", ") : t("ntfy.none")} />
-    </Container>
+    <div className="flex flex-col w-full">
+      <Container service={service}>
+        <Block label="ntfy.title" value={<Truncated text={messagesData.title ?? t("ntfy.none")} />} />
+        <Block label="ntfy.message" value={<Truncated text={messagesData.message ?? t("ntfy.none")} />} />
+        <Block label="ntfy.priority" value={t(`ntfy.${priorityLabels[messagesData.priority] ?? "default"}`)} />
+        <Block
+          label="ntfy.lastReceived"
+          value={messagesData.time ? t("common.relativeDate", { value: messagesData.time * 1000 }) : t("ntfy.none")}
+        />
+        <Block label="ntfy.tags" value={messagesData.tags?.length > 0 ? messagesData.tags.join(", ") : t("ntfy.none")} />
+      </Container>
+      {showFullMessage && <FullMessage text={messagesData.message} />}
+    </div>
   );
 }
