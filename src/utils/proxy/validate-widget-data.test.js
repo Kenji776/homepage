@@ -54,4 +54,16 @@ describe("utils/proxy/validate-widget-data", () => {
     expect(validateWidgetData({ type: "test" }, "empty", Buffer.from(""))).toBe(true);
     expect(loggerError).not.toHaveBeenCalled();
   });
+
+  it("accepts NDJSON by validating the last non-empty line", () => {
+    const ndjson = Buffer.from('{"a":0,"b":0}\n{"a":1,"b":2}\n');
+    expect(validateWidgetData({ type: "test" }, "foo", ndjson)).toBe(true);
+    expect(loggerError).not.toHaveBeenCalled();
+  });
+
+  it("rejects NDJSON whose newest line is missing required keys", () => {
+    const ndjson = Buffer.from('{"a":1,"b":2}\n{"a":1}\n');
+    expect(validateWidgetData({ type: "test" }, "foo", ndjson)).toBe(false);
+    expect(loggerError).toHaveBeenCalled();
+  });
 });

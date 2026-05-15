@@ -23,8 +23,18 @@ export default function validateWidgetData(widget, endpoint, data) {
         // try once more stripping whitespace
         dataParsed = JSON.parse(data.toString().replace(/\s/g, ""));
       } catch (e2) {
-        error = e || e2;
-        valid = false;
+        try {
+          // NDJSON fallback: parse the last non-empty line. ntfy and other
+          // streaming-style endpoints return newline-delimited JSON which
+          // JSON.parse rejects; validating against the newest record is
+          // enough for the .validate key checks below.
+          const lines = data.toString().split("\n").filter((line) => line.length > 0);
+          if (lines.length === 0) throw e2;
+          dataParsed = JSON.parse(lines[lines.length - 1]);
+        } catch (e3) {
+          error = e || e2 || e3;
+          valid = false;
+        }
       }
     }
   }
