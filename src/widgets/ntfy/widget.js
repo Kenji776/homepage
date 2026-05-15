@@ -15,7 +15,7 @@ const widget = {
 
   mappings: {
     messages: {
-      endpoint: "{topic}/json?poll=1&since=latest",
+      endpoint: "{topic}/json?poll=1&since=all",
       allowEmpty: true,
       map: (data) => {
         if (Buffer.isBuffer(data) && data.length === 0) {
